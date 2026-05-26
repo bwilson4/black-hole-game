@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Black Hole</title>
+
+<style>
+
+body{
+    font-family: Arial, sans-serif;
+    text-align:center;
+    background:#f5f5f5;
+}
+
+h1{
+    margin-top:20px;
+}
+
+#status{
+    font-size:24px;
+    margin:20px;
+}
+
+svg{
+    background:white;
+    border:2px solid black;
+    margin:auto;
+    display:block;
+}
+
+circle{
+    cursor:pointer;
+    transition: fill 0.2s;
+}
+
+#result{
+    font-size:24px;
+    margin-top:20px;
+    white-space:pre-line;
+}
+
+button{
+    font-size:18px;
+    padding:10px 20px;
+    margin-top:20px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>Black Hole</h1>
+
+<div id="status">Player 1: Place 1</div>
+
+<svg id="board" width="700" height="650"></svg>
+
+<div id="result"></div>
+
+<button onclick="restartGame()">Restart Game</button>
+
+<script>
+
+// ------------------------------------
+// SETTINGS
+// ------------------------------------
+
+const rows = 6;
+
+const playerColors = {
+    1: "red",
+    2: "blue"
+};
+
+// ------------------------------------
+// POSITIONS
+// ------------------------------------
+
+let positions = [];
+
+for(let row=0; row<rows; row++){
+    for(let col=0; col<=row; col++){
+        positions.push([row,col]);
+    }
+}
+
+// ------------------------------------
+// ADJACENCY
+// ------------------------------------
+
+let adjacent = {};
+
+for(let i=0;i<21;i++){
+    adjacent[i] = [];
+}
+
+for(let i=0;i<21;i++){
+
+    let [r1,c1] = positions[i];
+
+    for(let j=0;j<21;j++){
+
+        if(i===j) continue;
+
+        let [r2,c2] = positions[j];
+
+        let touching =
+            (r2===r1 && Math.abs(c2-c1)===1) ||
+            (r2===r1-1 && (c2===c1 || c2===c1-1)) ||
+            (r2===r1+1 && (c2===c1 || c2===c1+1));
+
+        if(touching){
+            adjacent[i].push(j);
+        }
+    }
+}
+
+// ------------------------------------
+// GAME STATE
+// ------------------------------------
+
+let board = Array(21).fill(null);
+
+let playerTurn = 1;
+
+let chipNumber = {
+    1:1,
+    2:1
+};
+
+const svg = document.getElementById("board");
+
+const status = document.getElementById("status");
+
+const result = document.getElementById("result");
+
+let circles = [];
+let texts = [];
+
+// ------------------------------------
+// DRAW BOARD
+// ------------------------------------
+
+function drawBoard(){
+
+    svg.innerHTML = "";
+
+    circles = [];
+    texts = [];
+
+    const radius = 35;
+    const verticalSpacing = 90;
+    const horizontalSpacing = 90;
+
+    for(let i=0;i<21;i++){
+
+        let [row,col] = positions[i];
+
+        let y = 80 + row*verticalSpacing;
+
+        let rowWidth = row*horizontalSpacing;
+
+        let xStart = 350 - rowWidth/2;
+
+        let x = xStart + col*horizontalSpacing;
+
+        // circle
+        let circle = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "circle"
+        );
+
+        circle.setAttribute("cx",x);
+        circle.setAttribute("cy",y);
+        circle.setAttribute("r",radius);
+        circle.setAttribute("fill","lightgray");
+        circle.setAttribute("stroke","black");
+        circle.setAttribute("stroke-width","2");
+
+        circle.addEventListener("click",()=>handleClick(i));
+
+        svg.appendChild(circle);
+
+        // text
+        let text = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "text"
+        );
+
+        text.setAttribute("x",x);
+        text.setAttribute("y",y+8);
+        text.setAttribute("text-anchor","middle");
+        text.setAttribute("font-size","24");
+        text.setAttribute("font-weight","bold");
+        text.setAttribute("fill","white");
+
+        text.addEventListener("click",()=>handleClick(i));
+
+        svg.appendChild(text);
+
+        circles.push(circle);
+        texts.push(text);
+    }
+}
+
+// ------------------------------------
+// GAME LOGIC
+// ------------------------------------
+
+function handleClick(index){
+
+    if(board[index] !== null){
+        return;
+    }
+
+    let number = chipNumber[playerTurn];
+
+    board[index] = [playerTurn,number];
+
+    circles[index].setAttribute(
+        "fill",
+        playerColors[playerTurn]
+    );
+
+    texts[index].textContent = number;
+
+    chipNumber[playerTurn]++;
+
+    let totalMoves = board.filter(x=>x!==null).length;
+
+    if(totalMoves === 20){
+        endGame();
+        return;
+    }
+
+    playerTurn = playerTurn===1 ? 2 : 1;
+
+    status.textContent =
+        `Player ${playerTurn}: Place ${chipNumber[playerTurn]}`;
+}
+
+function endGame(){
+
+    let blackHole = board.indexOf(null);
+
+    circles[blackHole].setAttribute("fill","black");
+
+    let p1 = 0;
+    let p2 = 0;
+
+    for(let neighbor of adjacent[blackHole]){
+
+        if(board[neighbor] !== null){
+
+            let [player,number] = board[neighbor];
+
+            if(player===1){
+                p1 += number;
+            }else{
+                p2 += number;
+            }
+        }
+    }
+
+    let winner = "";
+
+    if(p1 < p2){
+        winner = "Player 1 wins!";
+    }else if(p2 < p1){
+        winner = "Player 2 wins!";
+    }else{
+        winner = "Tie game!";
+    }
+
+    result.textContent =
+        `Player 1 Score: ${p1}
+Player 2 Score: ${p2}
+
+${winner}`;
+
+    status.textContent = "Game Over";
+}
+
+function restartGame(){
+
+    board = Array(21).fill(null);
+
+    playerTurn = 1;
+
+    chipNumber = {
+        1:1,
+        2:1
+    };
+
+    result.textContent = "";
+
+    status.textContent = "Player 1: Place 1";
+
+    drawBoard();
+}
+
+// ------------------------------------
+
+drawBoard();
+
+</script>
+
+</body>
+</html>
