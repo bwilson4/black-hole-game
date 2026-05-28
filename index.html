@@ -30,6 +30,8 @@ svg{
     border:2px solid black;
 
     width:min(95vw, 900px);
+    max-height:75vh;
+
     height:auto;
 
     margin:auto;
@@ -50,8 +52,51 @@ circle{
 button{
     font-size:clamp(16px, 2vw, 22px);
     padding:10px 20px;
-    margin-top:20px;
+    margin:8px;
     cursor:pointer;
+}
+
+/* POPUP */
+
+#popupBackground{
+    display:none;
+
+    position:fixed;
+    top:0;
+    left:0;
+
+    width:100%;
+    height:100%;
+
+    background:rgba(0,0,0,0.5);
+
+    z-index:10;
+}
+
+#instructionsPopup{
+
+    position:absolute;
+
+    top:50%;
+    left:50%;
+
+    transform:translate(-50%,-50%);
+
+    width:min(90vw,500px);
+
+    background:white;
+
+    padding:25px;
+
+    border-radius:15px;
+
+    font-size:20px;
+
+    line-height:1.6;
+}
+
+#closeButton{
+    margin-top:20px;
 }
 
 </style>
@@ -63,13 +108,103 @@ button{
 
 <div id="status">Player 1: Place 1</div>
 
+<button onclick="showInstructions()">
+Instructions
+</button>
+
+<button onclick="restartGame()">
+Restart Game
+</button>
+
 <svg id="board" viewBox="0 0 700 650"></svg>
 
 <div id="result"></div>
 
-<button onclick="restartGame()">Restart Game</button>
+<!-- POPUP -->
+
+<div id="popupBackground">
+
+<div id="instructionsPopup">
+
+<h2 style="
+text-align:center;
+margin-top:0;
+margin-bottom:15px;
+font-size:28px;
+">
+How to Play
+</h2>
+
+<div style="
+text-align:left;
+font-size:18px;
+line-height:1.4;
+">
+
+Players take turns placing numbers into the circles.
+
+On your turn, click any empty circle to place the next number in your sequence:
+1, 2, 3, ..., up to 10.
+
+<br><br>
+
+Player 1 places red numbers.
+
+<br><br>
+
+Player 2 places blue numbers.
+
+<br><br>
+
+After all 20 numbers are placed, the final empty circle becomes the black hole.
+
+<br><br>
+
+A player's score is the sum of their numbers adjacent to the black hole.
+
+<br><br>
+
+The lower score wins.
+
+</div>
+
+<br>
+
+<button id="closeButton"
+onclick="hideInstructions()">
+
+Close
+
+</button>
+</div>
+</div>
 
 <script>
+
+// ------------------------------------
+// POPUP
+// ------------------------------------
+
+function showInstructions(){
+    document.getElementById(
+        "popupBackground"
+    ).style.display = "block";
+}
+
+function hideInstructions(){
+    document.getElementById(
+        "popupBackground"
+    ).style.display = "none";
+}
+
+document.getElementById(
+    "popupBackground"
+).addEventListener("click",function(e){
+
+    if(e.target.id==="popupBackground"){
+        hideInstructions();
+    }
+});
 
 // ------------------------------------
 // SETTINGS
@@ -176,7 +311,6 @@ function drawBoard(){
 
         let x = xStart + col*horizontalSpacing;
 
-        // circle
         let circle = document.createElementNS(
             "http://www.w3.org/2000/svg",
             "circle"
@@ -193,7 +327,6 @@ function drawBoard(){
 
         svg.appendChild(circle);
 
-        // text
         let text = document.createElementNS(
             "http://www.w3.org/2000/svg",
             "text"
@@ -221,12 +354,10 @@ function drawBoard(){
 
 function handleClick(index){
 
-    // stop clicks after game ends
     if(gameOver){
         return;
     }
 
-    // already occupied
     if(board[index] !== null){
         return;
     }
@@ -322,8 +453,6 @@ function restartGame(){
 
     drawBoard();
 }
-
-// ------------------------------------
 
 drawBoard();
 
