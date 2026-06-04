@@ -108,6 +108,19 @@ button{
 
 <div id="status">Player 1: Place 1</div>
 
+<div style="margin-bottom:15px;">
+
+<label style="font-size:20px;">
+Game Mode:
+</label>
+
+<select id="gameMode" style="font-size:20px;">
+    <option value="human">Two Players</option>
+    <option value="computer">Vs Computer</option>
+</select>
+
+</div>
+
 <button onclick="showInstructions()">
 Instructions
 </button>
@@ -275,6 +288,8 @@ let chipNumber = {
 
 let gameOver = false;
 
+let computerOpponent = false;
+
 const svg = document.getElementById("board");
 
 const status = document.getElementById("status");
@@ -358,6 +373,68 @@ function handleClick(index){
         return;
     }
 
+    if(
+        computerOpponent &&
+        playerTurn === 2
+    ){
+        return;
+    }
+
+    makeMove(index);
+}
+
+function updateStatus(){
+
+    if(computerOpponent){
+
+        if(playerTurn === 1){
+
+            status.textContent =
+                `Your turn: Place ${chipNumber[1]}`;
+
+        }else{
+
+            status.textContent =
+                `Computer thinking...`;
+        }
+
+    }else{
+
+        status.textContent =
+            `Player ${playerTurn}: Place ${chipNumber[playerTurn]}`;
+    }
+}
+function computerMove(){
+
+    if(gameOver){
+        return;
+    }
+
+    let available = [];
+
+    for(let i=0;i<board.length;i++){
+
+        if(board[i] === null){
+            available.push(i);
+        }
+    }
+
+    let move =
+        available[
+            Math.floor(
+                Math.random()*available.length
+            )
+        ];
+
+    makeMove(move);
+}
+
+function makeMove(index){
+
+    if(gameOver){
+        return;
+    }
+
     if(board[index] !== null){
         return;
     }
@@ -375,7 +452,8 @@ function handleClick(index){
 
     chipNumber[playerTurn]++;
 
-    let totalMoves = board.filter(x=>x!==null).length;
+    let totalMoves =
+        board.filter(x=>x!==null).length;
 
     if(totalMoves === 20){
 
@@ -386,10 +464,21 @@ function handleClick(index){
         return;
     }
 
-    playerTurn = playerTurn===1 ? 2 : 1;
+    playerTurn =
+        playerTurn===1 ? 2 : 1;
 
-    status.textContent =
-        `Player ${playerTurn}: Place ${chipNumber[playerTurn]}`;
+    updateStatus();
+
+    if(
+        computerOpponent &&
+        playerTurn === 2
+    ){
+
+        setTimeout(
+            computerMove,
+            500
+        );
+    }
 }
 
 function endGame(){
@@ -417,13 +506,30 @@ function endGame(){
 
     let winner = "";
 
+if(computerOpponent){
+
     if(p1 < p2){
-        winner = "Player 1 wins!";
-    }else if(p2 < p1){
-        winner = "Player 2 wins!";
-    }else{
+        winner = "You win!";
+    }
+    else if(p2 < p1){
+        winner = "Computer wins!";
+    }
+    else{
         winner = "Tie game!";
     }
+
+}else{
+
+    if(p1 < p2){
+        winner = "Player 1 wins!";
+    }
+    else if(p2 < p1){
+        winner = "Player 2 wins!";
+    }
+    else{
+        winner = "Tie game!";
+    }
+}
 
     result.textContent =
         `Player 1 Score: ${p1}
@@ -447,14 +553,18 @@ function restartGame(){
 
     gameOver = false;
 
+    computerOpponent =
+        document.getElementById(
+            "gameMode"
+        ).value === "computer";
+
     result.textContent = "";
 
-    status.textContent = "Player 1: Place 1";
-
     drawBoard();
-}
 
-drawBoard();
+    updateStatus();
+}
+restartGame();
 
 </script>
 
